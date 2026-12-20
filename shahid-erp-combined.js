@@ -1729,6 +1729,8 @@ window.SHAHID_RUN_GDRIVE_EXPORT_CHECK_NOW=driveCheck;
 
 
 
+
+
 /* SHAHID CROSS-PLATFORM COMPATIBILITY LAYER v1
    Non-invasive: preserves existing business logic and data APIs.
 */
@@ -6234,7 +6236,7 @@ function previewRateSheet(idx) {
     const headerActions = document.getElementById('preview-header-actions');
     if (headerActions) headerActions.innerHTML = '';
     const html = `
-        <div style="background:#f8fafc; border-radius:16px; padding:20px; max-width:800px; margin:0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.06); font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);">
+        <div style="background:#f8fafc; border-radius:16px; padding:20px; max-width:800px; margin:0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.06); font-family:'Segoe UI',Arial,sans-serif;">
             <!-- Header -->
             <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
                 <div style="font-size:1.4rem; font-weight:700; color:#1e3a8a;">📋 Rate Details</div>
@@ -8371,19 +8373,9 @@ function fitQuotationPreviewToScreen(){
     content.style.marginLeft='0';
     content.style.marginRight='0';
     content.style.marginBottom='0';
-    // AMENDMENT 53: On mobile viewports (<= 768px), let the quotation preview fit
-    // cleanly within the screen width instead of overflowing off both left & right edges.
-    // Desktop (> 768px), Print, PDF, and Copy Compact retain the exact 794px master width.
-    const __shIsMobile = (window.innerWidth || document.documentElement.clientWidth || 1024) <= 768;
-    if (__shIsMobile) {
-        content.style.width='100%';
-        content.style.minWidth='0';
-        content.style.maxWidth='100%';
-    } else {
-        content.style.width='100%';
-        content.style.minWidth=SHAHID_SIZE.quote;
-        content.style.maxWidth='none';
-    }
+    content.style.width='100%';
+    content.style.minWidth=SHAHID_SIZE.quote;
+    content.style.maxWidth='none';
     content.style.boxSizing='border-box';
 
     body.style.overflowX='auto';
@@ -15078,7 +15070,7 @@ function buildInvoicePreviewHTML(data, compact = false) {
 
     // ---- Final assembly (identical to quote preview) ----
     return `
-        <div style="background:#ffffff;color:#1a1a1a;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);max-width:${maxWidth};margin:0 auto;padding:${containerPadding};box-sizing:border-box;">
+        <div style="background:#ffffff;color:#1a1a1a;font-family:'Segoe UI',Arial,sans-serif;max-width:${maxWidth};margin:0 auto;padding:${containerPadding};box-sizing:border-box;">
             <div style="border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;">
                 <div style="font-size:${compact ? '0.8rem' : '0.9rem'};font-weight:700;color:#1e3a8a;">${escapeHtml(company)}</div>
                 <div style="font-size:${compact ? '0.55rem' : '0.65rem'};color:#64748b;">${escapeHtml(address)}</div>
@@ -15088,7 +15080,7 @@ function buildInvoicePreviewHTML(data, compact = false) {
                     <div style="font-size:${titleFont};color:#1e3a8a;font-weight:800;letter-spacing:1px;">🧾 INVOICE</div>
                 </div>
                 <div style="text-align:right;">
-                    <div style="font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);color:#d97706;font-weight:700;font-size:${compact ? '0.7rem' : '0.85rem'};background:#fffbeb;padding:4px 10px;border-radius:4px;">${escapeHtml(data.invoiceNo || data.id || 'DRAFT')}</div>
+                    <div style="font-family:'Courier New',monospace;color:#d97706;font-weight:700;font-size:${compact ? '0.7rem' : '0.85rem'};background:#fffbeb;padding:4px 10px;border-radius:4px;">${escapeHtml(data.invoiceNo || data.id || 'DRAFT')}</div>
                 </div>
             </div>
             ${detailHtml}
@@ -19205,115 +19197,234 @@ function previewDsrShipment(idx) {
 // 2. buildShipmentPreviewHTML - Claymorphism UI
 // =============================================================
 function buildShipmentPreviewHTML(s, mode) {
-    const userName = getLoggedInUserName() || db.defaultUser || 'N/A';
-    const m = String(mode || s.type || s.mode || 'sea').toLowerCase();
-    const isAir = m.includes('air');
-    const isLcl = m.includes('lcl');
+    const userName = (typeof getLoggedInUserName === 'function' && getLoggedInUserName()) || (typeof db !== 'undefined' && db.defaultUser) || 'N/A';
+    const modeUpper = String(mode || s.mode || s.type || 'sea').toUpperCase();
+    const isAir = modeUpper.includes('AIR');
+    const isLcl = modeUpper.includes('LCL');
     const modeLabel = isAir ? 'AIR SHIPMENT DSR' : isLcl ? 'LCL SHIPMENT DSR' : 'SEA SHIPMENT DSR';
     const modeIcon = isAir ? '✈️' : isLcl ? '📦' : '🚢';
-    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const getVal = (val) => (val !== undefined && val !== null && String(val).trim() !== '') ? esc(val) : '-';
-    const statusBadgeClass = (val) => {
-        const t = String(val || '').toUpperCase();
-        if (/DELIVER|ARRIV|RECEIVED|DONE|COMPLET|CLEAR|SAIL/.test(t)) return 'dsr-pv-badge-green';
-        if (/PEND|WAIT|REQUEST|HOLD|PROGRESS/.test(t)) return 'dsr-pv-badge-amber';
-        if (/BOOK|CONFIRM|READY|TRANSIT/.test(t)) return 'dsr-pv-badge-blue';
-        return 'dsr-pv-badge-slate';
+    const getVal = (val) => (val !== undefined && val !== null && String(val).trim() !== '') ? String(val) : '-';
+    const esc = (v) => String(v == null ? '-' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+    const fmtPrettyDate = (val) => {
+        if (!val || String(val).trim() === '' || String(val).trim() === '-') return '-';
+        const raw = String(val).trim();
+        const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const mi = Number(m[2]) - 1;
+            return `${m[3]}-${months[mi] || m[2]}-${m[1]}`;
+        }
+        return raw;
     };
 
-    const refCode = getVal(s.code || s.jobNo);
-    const shipper = getVal(s.shipper || s.client);
-    const pol = getVal(s.pol);
-    const pod = getVal(s.pod);
-    const liner = getVal(s.liner || s.carrier || s.airline);
-    const cargoStatus = getVal(s.cargoStatus);
-    const docsStatus = getVal(s.docsStatus);
-    const bookingNo = getVal(s.bookingNo || s.jobBkg);
-    const containerNo = getVal(s.containerNo);
-    const etd = getVal(s.etd || s.dd);
-    const eta = getVal(s.eta);
-    const commodity = getVal(s.commodity);
-    const wtRaw = s.weight ?? s.grossWeight;
-    const weight = (wtRaw !== undefined && wtRaw !== null && String(wtRaw).trim() !== '' && Number(wtRaw) !== 0)
-        ? `${esc(wtRaw)} KGS`
-        : (String(wtRaw) === '0' ? '0 KGS' : '-');
-    const typeVal = getVal(s.type || s.mode || (isAir ? 'AIR' : isLcl ? 'LCL' : 'SEA'));
-    const remarks = getVal(s.remarks);
-    const preparedBy = getVal(s.sales || userName);
+    const statusBadgeClass = (txt) => {
+        const u = String(txt || '').toUpperCase();
+        if (!u || u === '-') return 'sh-dsr-pill sh-dsr-pill-slate';
+        if (u.includes('RECEIV') || u.includes('CONFIRM') || u.includes('APPROV') || u.includes('ISSU') || u.includes('DELIVER') || u.includes('COMPLET') || u.includes('SAIL')) {
+            return 'sh-dsr-pill sh-dsr-pill-green';
+        }
+        if (u.includes('REQUEST') || u.includes('PEND') || u.includes('DRAFT') || u.includes('HOLD') || u.includes('WAIT')) {
+            return 'sh-dsr-pill sh-dsr-pill-amber';
+        }
+        return 'sh-dsr-pill sh-dsr-pill-blue';
+    };
 
-    const gridItems = [
-        ['Shipper', shipper],
-        ['Shipment Type', typeVal],
-        ['Booking / Job No.', bookingNo],
-        ['Container No.', containerNo],
-        ['Commodity', commodity],
-        ['Gross Weight', weight],
-        ['ETD (Departure)', etd],
-        ['ETA (Arrival)', eta],
-        [isAir ? 'Airline' : 'Shipping Line', liner]
-    ].map(([k, v]) => `
-        <div class="dsr-pv-field">
-            <div class="dsr-pv-k">${k}</div>
-            <div class="dsr-pv-v">${v}</div>
+    const codeVal = getVal(s.code || s.jobNo);
+    const typeVal = getVal(s.type || s.mode || modeUpper);
+    const shipperVal = getVal(s.shipper);
+    const polVal = getVal(s.pol);
+    const podVal = getVal(s.pod);
+    const linerVal = getVal(s.liner);
+    const cargoStatusVal = getVal(s.cargoStatus);
+    const docsStatusVal = getVal(s.docsStatus);
+    const bookingVal = getVal(s.bookingNo || s.jobBkg);
+    const containerVal = getVal(s.containerNo);
+    const etdRaw = getVal(s.etd || s.dd);
+    const etaRaw = getVal(s.eta);
+    const commodityVal = getVal(s.commodity);
+    const weightNum = s.weight || s.grossWeight;
+    const weightVal = (weightNum !== undefined && weightNum !== null && String(weightNum).trim() !== '') ? String(weightNum) : '0';
+    const remarksVal = getVal(s.remarks);
+
+    const fields = [
+        ['🧾', 'Code', '', esc(codeVal)],
+        ['🗂️', 'Type', '', `<span class="sh-dsr-pill sh-dsr-pill-blue">${esc(typeVal)}</span>`],
+        ['👤', 'Shipper', '', esc(shipperVal)],
+        ['📍', 'POL', '(Port of Loading)', esc(polVal)],
+        ['🏁', 'POD', '(Port of Discharge)', esc(podVal)],
+        [isAir ? '✈️' : '🚢', isAir ? 'Airline' : 'Shipping Line', '', esc(linerVal)],
+        ['📦', 'Cargo Status', '', `<span class="${statusBadgeClass(cargoStatusVal)}">${esc(cargoStatusVal)}</span>`],
+        ['📄', 'Docs Status', '', `<span class="${statusBadgeClass(docsStatusVal)}">${esc(docsStatusVal)}</span>`],
+        ['🔖', 'Booking No.', '', esc(bookingVal)],
+        ['🧊', 'Container No.', '', esc(containerVal)],
+        ['📅', 'ETD', '(Est. Time of Departure)', esc(etdRaw)],
+        ['📅', 'ETA', '(Est. Time of Arrival)', esc(etaRaw)],
+        ['🏷️', 'Commodity', '', esc(commodityVal)],
+        ['⚖️', 'Weight (KGS)', '', esc(weightVal)],
+        ['💬', 'Remarks', '', esc(remarksVal)]
+    ];
+
+    const rowsHtml = fields.map(([ico, lbl, sub, valHtml]) => `
+        <tr>
+            <td class="sh-dsr-pv-lbl">${ico} ${lbl}${sub ? ` <small>${sub}</small>` : ''}</td>
+            <td class="sh-dsr-pv-val">${valHtml}</td>
+        </tr>
+    `).join('');
+
+    // Dynamic 6-stage progress calculation from live record fields
+    const csUp = cargoStatusVal.toUpperCase();
+    const dsUp = docsStatusVal.toUpperCase();
+    const hasBooking = bookingVal !== '-' && bookingVal.trim() !== '';
+    const hasSi = !!(s.siDate || s.siSubmittedAt || csUp.includes('SI ') || csUp.includes('S/I') || csUp.includes('GATE') || csUp.includes('BL ') || csUp.includes('ON BOARD') || csUp.includes('SAIL') || csUp.includes('IN TRANSIT') || csUp.includes('DELIVER'));
+    const hasHbl = !!(s.blDraftDate || s.blDraftAt || dsUp.includes('DRAFT') || dsUp.includes('HBL') || dsUp.includes('BL ISSUED') || csUp.includes('BL ') || csUp.includes('DELIVER'));
+    const hasBlIssued = !!(s.blApprovedDate || s.blNo || dsUp.includes('ISSU') || dsUp.includes('APPROV') || csUp.includes('DELIVER') || csUp.includes('COMPLET'));
+
+    const steps = [
+        ['Rates Requested', cargoStatusVal !== '-'],
+        ['Docs Received', dsUp.includes('RECEIV') || dsUp.includes('APPROV') || dsUp.includes('ISSU') || hasHbl || hasBlIssued],
+        ['Booking Confirmed', hasBooking || csUp.includes('BOOK') || csUp.includes('CONFIRM') || hasSi || hasBlIssued],
+        ['S/I Filed', hasSi || hasBlIssued],
+        ['HBL Draft', hasHbl || hasBlIssued],
+        ['BL Issued', hasBlIssued]
+    ];
+
+    const stepsHtml = steps.map(([label, done]) => `
+        <div class="sh-dsr-pv-step ${done ? 'done' : ''}">
+            <div class="sh-dsr-pv-dot">${done ? '✓' : ''}</div>
+            <div class="sh-dsr-pv-step-lbl">${label}</div>
         </div>
     `).join('');
 
+    // Crisp offline SVG maritime / air banner
+    const heroSvg = isAir
+      ? `<svg viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="shAirSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#0b3b82"/><stop offset="55%" stop-color="#3b82f6"/><stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect width="900" height="220" fill="url(#shAirSky)"/>
+          <circle cx="710" cy="70" r="42" fill="#fde68a" opacity="0.55"/>
+          <path d="M0 165 Q120 135 240 160 T500 155 T760 165 T900 150 L900 220 L0 220 Z" fill="rgba(255,255,255,0.28)"/>
+          <path d="M0 185 Q160 155 320 180 T640 175 T900 185 L900 220 L0 220 Z" fill="rgba(255,255,255,0.45)"/>
+          <g transform="translate(360,65) rotate(-8)">
+            <path d="M0 24 L150 22 L195 16 Q210 22 195 30 L145 34 L18 35 Z" fill="#ffffff"/>
+            <path d="M62 24 L115 -22 L134 -22 L98 24 Z" fill="#e2e8f0"/>
+            <path d="M62 32 L106 62 L122 62 L92 32 Z" fill="#cbd5e1"/>
+            <path d="M12 24 L0 -6 L14 -6 L34 24 Z" fill="#1d4ed8"/>
+            <rect x="42" y="25" width="90" height="3" fill="#1d4ed8" rx="1"/>
+          </g>
+          <path d="M60 128 Q210 112 340 86" stroke="#ffffff" stroke-width="2" stroke-dasharray="6 6" fill="none" opacity="0.65"/>
+        </svg>`
+      : `<svg viewBox="0 0 900 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="shSeaSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1e3a8a"/><stop offset="48%" stop-color="#60a5fa"/><stop offset="76%" stop-color="#fbcfe8"/><stop offset="100%" stop-color="#fb923c"/>
+            </linearGradient>
+            <linearGradient id="shWater" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#1d4ed8"/><stop offset="100%" stop-color="#0b2559"/>
+            </linearGradient>
+          </defs>
+          <rect width="900" height="220" fill="url(#shSeaSky)"/>
+          <circle cx="220" cy="118" r="46" fill="#fef08a" opacity="0.55"/>
+          <g stroke="#334155" stroke-width="2" opacity="0.55" fill="none">
+            <path d="M70 148 L95 75 L155 75 M95 95 L145 148 M82 148 L108 148"/>
+            <path d="M165 148 L185 88 L235 88 M185 104 L225 148"/>
+          </g>
+          <rect y="148" width="900" height="72" fill="url(#shWater)"/>
+          <path d="M0 165 Q90 158 180 166 T360 164 T540 167 T720 163 T900 166" stroke="rgba(255,255,255,0.25)" stroke-width="2" fill="none"/>
+          <path d="M0 186 Q110 179 220 188 T440 185 T660 189 T900 184" stroke="rgba(255,255,255,0.18)" stroke-width="2" fill="none"/>
+          <!-- Container Ship -->
+          <g transform="translate(310,62)">
+            <rect x="275" y="4" width="52" height="58" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>
+            <rect x="283" y="12" width="36" height="8" fill="#1e3a8a" rx="1"/>
+            <rect x="283" y="25" width="36" height="5" fill="#64748b" rx="1"/>
+            <rect x="296" y="-12" width="16" height="16" fill="#dc2626"/>
+            <rect x="296" y="-12" width="16" height="4" fill="#1e293b"/>
+            <!-- Container stacks -->
+            <rect x="75" y="44" width="34" height="18" fill="#ef4444"/><rect x="111" y="44" width="34" height="18" fill="#2563eb"/>
+            <rect x="147" y="44" width="34" height="18" fill="#10b981"/><rect x="183" y="44" width="34" height="18" fill="#f59e0b"/>
+            <rect x="219" y="44" width="34" height="18" fill="#0ea5e9"/>
+            <rect x="93" y="26" width="34" height="18" fill="#f97316"/><rect x="129" y="26" width="34" height="18" fill="#6366f1"/>
+            <rect x="165" y="26" width="34" height="18" fill="#14b8a6"/><rect x="201" y="26" width="34" height="18" fill="#eab308"/>
+            <rect x="129" y="8" width="34" height="18" fill="#dc2626"/><rect x="165" y="8" width="34" height="18" fill="#1d4ed8"/>
+            <!-- Hull -->
+            <path d="M18 62 L352 62 L338 92 L48 92 Z" fill="#0f172a"/>
+            <path d="M40 82 L343 82 L338 96 L48 96 Z" fill="#dc2626"/>
+          </g>
+        </svg>`;
+
+    const genTime = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+
+    const copyText = [
+        `${modeLabel} | Ref: ${codeVal}`,
+        `Shipper: ${shipperVal}`,
+        `Route: ${polVal} → ${podVal}`,
+        `${isAir ? 'Airline' : 'Carrier'}: ${linerVal}`,
+        `Cargo Status: ${cargoStatusVal} | Docs Status: ${docsStatusVal}`,
+        `Booking: ${bookingVal} | Container: ${containerVal}`,
+        `ETD: ${fmtPrettyDate(etdRaw)} | ETA: ${fmtPrettyDate(etaRaw)}`,
+        `Commodity: ${commodityVal} | Weight: ${weightVal} KGS`,
+        remarksVal !== '-' ? `Remarks: ${remarksVal}` : ''
+    ].filter(Boolean).join('\n').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\n/g,'\\n');
+
     return `
-    <div class="dsr-pv-shell">
-        <div class="dsr-pv-hero">
-            <div class="dsr-pv-hero-left">
-                <div class="dsr-pv-icon">${modeIcon}</div>
-                <div>
-                    <div class="dsr-pv-title">${modeLabel}</div>
-                    <div class="dsr-pv-sub">${shipper !== '-' ? shipper : 'Daily Status Report'} · Ref: ${refCode}</div>
-                </div>
-            </div>
-            <div class="dsr-pv-hero-right">
-                <span class="dsr-pv-pill">${typeVal}</span>
-                <span class="dsr-pv-pill">Ref: ${refCode}</span>
-            </div>
+    <div class="sh-dsr-pv">
+      <div class="sh-dsr-pv-head">
+        <div class="sh-dsr-pv-head-left">${modeIcon} <span>${modeLabel}</span></div>
+        <div class="sh-dsr-pv-head-right">
+          <button type="button" class="sh-dsr-pv-btn" onclick="window.print()">🖨️ Print</button>
+          <button type="button" class="sh-dsr-pv-btn" onclick="(navigator.clipboard&&navigator.clipboard.writeText('${copyText}').then(()=>typeof shahidToast==='function'&&shahidToast('Shipment DSR copied!')))">📋 Copy</button>
+          <span class="sh-dsr-pv-ref">Ref: ${esc(codeVal)}</span>
+        </div>
+      </div>
+
+      <div class="sh-dsr-pv-grid">
+        <div class="sh-dsr-pv-card">
+          <div class="sh-dsr-pv-card-hdr">ℹ️ Shipment Details</div>
+          <table class="sh-dsr-pv-table"><tbody>${rowsHtml}</tbody></table>
         </div>
 
-        <div class="dsr-pv-body">
-            <div class="dsr-pv-route">
-                <div>
-                    <div class="dsr-pv-port-lbl">Port of Loading (POL)</div>
-                    <div class="dsr-pv-port-val">${pol}</div>
-                </div>
-                <div class="dsr-pv-route-mid">
-                    <div class="dsr-pv-route-line">${modeIcon}</div>
-                    <span class="dsr-pv-route-carrier">${liner}</span>
-                </div>
-                <div style="text-align:right;">
-                    <div class="dsr-pv-port-lbl">Port of Discharge (POD)</div>
-                    <div class="dsr-pv-port-val">${pod}</div>
-                </div>
-            </div>
+        <div class="sh-dsr-pv-right">
+          <div class="sh-dsr-pv-hero">
+            ${heroSvg}
+            <div class="sh-dsr-pv-route-chip">${esc(polVal)} → ${esc(podVal)}</div>
+          </div>
 
-            <div class="dsr-pv-status-strip">
-                <div class="dsr-pv-badge-card">
-                    <span class="dsr-pv-badge-lbl">📦 Cargo Status</span>
-                    <span class="dsr-pv-badge-val ${statusBadgeClass(s.cargoStatus)}">${cargoStatus}</span>
-                </div>
-                <div class="dsr-pv-badge-card">
-                    <span class="dsr-pv-badge-lbl">📄 Docs Status</span>
-                    <span class="dsr-pv-badge-val ${statusBadgeClass(s.docsStatus)}">${docsStatus}</span>
-                </div>
+          <div class="sh-dsr-pv-card">
+            <div class="sh-dsr-pv-card-hdr">🗂️ Quick Info</div>
+            <div class="sh-dsr-pv-kpis">
+              <div class="sh-dsr-pv-kpi">
+                <div class="sh-dsr-pv-kpi-lbl">🧊 Container</div>
+                <div class="sh-dsr-pv-kpi-val">${esc(containerVal)}</div>
+              </div>
+              <div class="sh-dsr-pv-kpi">
+                <div class="sh-dsr-pv-kpi-lbl">⚖️ Weight</div>
+                <div class="sh-dsr-pv-kpi-val">${esc(weightVal)} KGS</div>
+              </div>
+              <div class="sh-dsr-pv-kpi">
+                <div class="sh-dsr-pv-kpi-lbl">📅 ETD</div>
+                <div class="sh-dsr-pv-kpi-val">${esc(fmtPrettyDate(etdRaw))}</div>
+              </div>
+              <div class="sh-dsr-pv-kpi">
+                <div class="sh-dsr-pv-kpi-lbl">📅 ETA</div>
+                <div class="sh-dsr-pv-kpi-val">${esc(fmtPrettyDate(etaRaw))}</div>
+              </div>
             </div>
+          </div>
 
-            <div class="dsr-pv-grid">
-                ${gridItems}
-                <div class="dsr-pv-field dsr-pv-field-wide">
-                    <div class="dsr-pv-k">📝 Remarks</div>
-                    <div class="dsr-pv-v">${remarks}</div>
-                </div>
-            </div>
+          <div class="sh-dsr-pv-card">
+            <div class="sh-dsr-pv-card-hdr">🔗 Shipment Progress</div>
+            <div class="sh-dsr-pv-steps">${stepsHtml}</div>
+          </div>
         </div>
+      </div>
 
-        <div class="dsr-pv-foot">
-            <span>Generated on ${new Date().toLocaleString('en-IN')}</span>
-            <span>Prepared By: <strong>${preparedBy}</strong></span>
-        </div>
+      <div class="sh-dsr-pv-foot">
+        <span>ℹ️ Generated on ${esc(genTime)}</span>
+        <span>Prepared By: <b>${esc(userName)}</b></span>
+      </div>
     </div>
     `;
 }
@@ -22199,7 +22310,7 @@ function buildRateRequestPreviewHTML(data) {
     `).join('');
 
     let html = `
-    <div style="background:#ffffff;color:#1a1a1a;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);max-width:100%;margin:0 auto;padding:10px;box-sizing:border-box;">
+    <div style="background:#ffffff;color:#1a1a1a;font-family:'Segoe UI',Arial,sans-serif;max-width:100%;margin:0 auto;padding:10px;box-sizing:border-box;">
         <div style="border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;">
             <div style="font-size:0.9rem;font-weight:700;color:#1e3a8a;">${escapeRateRequestHTML(company)}</div>
             <div style="font-size:0.65rem;color:#64748b;">${escapeRateRequestHTML(db.companyAddress || '')}</div>
@@ -22210,7 +22321,7 @@ function buildRateRequestPreviewHTML(data) {
                 <div style="font-size:0.8rem;color:#64748b;">${data.mode === 'AIR' ? '✈️ AIR' : '🚢 SEA'}</div>
             </div>
             <div style="text-align:right;">
-                <div style="font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);color:#d97706;font-weight:700;font-size:0.85rem;background:#fffbeb;padding:4px 10px;border-radius:4px;">${new Date().toLocaleDateString('en-IN')}</div>
+                <div style="font-family:'Courier New',monospace;color:#d97706;font-weight:700;font-size:0.85rem;background:#fffbeb;padding:4px 10px;border-radius:4px;">${new Date().toLocaleDateString('en-IN')}</div>
             </div>
         </div>
         <p style="font-size:1.5 rem;color:#1a1a1a;margin:4px 0 10px 0;">Please assist to quote the rates as per below.</p>
@@ -26628,7 +26739,7 @@ function buildPreviewHTML(data,mode,maxWidth='100%',compact=false,emailDateForma
         : `${detail}${sectionGap}${chargeHtml}${sectionGap}${remarksHtml}`;
 
     if(compact){
-        return `<div style="width:${tableWidth};max-width:${tableWidth};min-width:${tableWidth};margin:0 auto;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);background:#fff;padding:4px;box-sizing:border-box;color:#1a1a1a;font-size:${baseFont};overflow:hidden;white-space:normal;">
+        return `<div style="width:${tableWidth};max-width:${tableWidth};min-width:${tableWidth};margin:0 auto;font-family:'Segoe UI',Arial,sans-serif;background:#fff;padding:4px;box-sizing:border-box;color:#1a1a1a;font-size:${baseFont};overflow:hidden;white-space:normal;">
             <p style="margin:0 0 4px 0;font-size:${titleFont};line-height:1.4;white-space:nowrap;">Dear Sir / Madam,</p><br>
             <p style="margin:0 0 10px 0;font-size:${titleFont};line-height:1.4;white-space:nowrap;">Good day !</p><br>
             <div style="font-size:${titleFont};font-weight:800;color:#1e3a8a;white-space:nowrap;">${modeLabel} QUOTATION / Quote: ${mcEsc(data.quoteNumber||'DRAFT')}</div><br>
@@ -26637,14 +26748,14 @@ function buildPreviewHTML(data,mode,maxWidth='100%',compact=false,emailDateForma
     }
 
     const userName=getLoggedInUserName()||db.defaultUser||'N/A';
-    return `<div id="preview-content-container" style="width:${tableWidth};min-width:${tableWidth};max-width:${tableWidth};background:#fff;color:#1a1a1a;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);margin:0 auto;padding:5px;box-sizing:border-box;overflow:hidden;">
+    return `<div id="preview-content-container" style="width:${tableWidth};min-width:${tableWidth};max-width:${tableWidth};background:#fff;color:#1a1a1a;font-family:'Segoe UI',Arial,sans-serif;margin:0 auto;padding:5px;box-sizing:border-box;overflow:hidden;">
         <div style="border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px;">
             <div style="font-size:0.9rem;font-weight:700;color:#1e3a8a;white-space:nowrap;">${mcEsc(db.companyName||'')}</div>
             <div style="font-size:0.65rem;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:clip;">${mcEsc(db.companyAddress||'')}</div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
             <div style="text-align:left;white-space:nowrap;"><div style="font-size:${titleFont};color:#1e3a8a;font-weight:800;letter-spacing:1px;white-space:nowrap;">${modeLabel} QUOTATION</div></div>
-            <div style="text-align:right;white-space:nowrap;"><div style="font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);color:#d97706;font-weight:700;font-size:0.85rem;background:#fffbeb;padding:4px 10px;border-radius:4px;white-space:nowrap;">Quote No: ${mcEsc(data.quoteNumber||'DRAFT')}</div></div>
+            <div style="text-align:right;white-space:nowrap;"><div style="font-family:'Courier New',monospace;color:#d97706;font-weight:700;font-size:0.85rem;background:#fffbeb;padding:4px 10px;border-radius:4px;white-space:nowrap;">Quote No: ${mcEsc(data.quoteNumber||'DRAFT')}</div></div>
         </div>
         ${tablesOnly}
         <div style="margin-top:8px;font-size:0.68rem;color:#64748b;text-align:center;border-top:1px solid #e2e8f0;padding-top:10px;white-space:nowrap;overflow:hidden;text-overflow:clip;">
@@ -41573,7 +41684,7 @@ function shahidFormatOutputChargeHTML(html, data, mode, outFmt) {
       ? `<tr><td colspan="${totalCols}" bgcolor="#fde047" align="center" style="background-color:#fde047;color:#111827;font-weight:800;font-size:12px;padding:6px 10px;border:1px solid #eab308;text-align:center;letter-spacing:0.5px;">ℹ️ BELOW DETAILS ARE ESTIMATED BASIS</td></tr>`
       : '';
 
-    return `<table class="pdf-detail-table klj-schedule-table" cellpadding="5" cellspacing="0" style="width:${tableWidth};min-width:${tableWidth};max-width:${tableWidth};border-collapse:collapse;border:1px solid #1e3a8a;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);">
+    return `<table class="pdf-detail-table klj-schedule-table" cellpadding="5" cellspacing="0" style="width:${tableWidth};min-width:${tableWidth};max-width:${tableWidth};border-collapse:collapse;border:1px solid #1e3a8a;font-family:'Segoe UI',Arial,sans-serif;">
       <thead>
         <tr>
           <th bgcolor="#1e3a8a" align="left" style="width:${partWidth};background-color:#1e3a8a;color:#ffffff;font-weight:800;font-size:13px;padding:7px 10px;border:1px solid #cbd5e1;text-align:left;letter-spacing:0.4px;white-space:nowrap;">📋 PARTICULARS</th>
@@ -42868,7 +42979,7 @@ if (document.readyState === 'loading') {
       ? `<tr><td colspan="2" bgcolor="#fde047" align="center" style="background-color:#fde047;color:#111827;font-weight:800;font-size:12px;padding:6px 10px;border:1px solid #eab308;text-align:center;letter-spacing:0.4px;">ℹ️ BELOW DETAILS ARE ESTIMATED BASIS</td></tr>`
       : '';
 
-    const htmlTable = `<table cellpadding="5" cellspacing="0" style="width:540px;max-width:100%;border-collapse:collapse;border:1px solid #1e3a8a;font-family:var(--sh-app-font, 'Roboto', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif);">
+    const htmlTable = `<table cellpadding="5" cellspacing="0" style="width:540px;max-width:100%;border-collapse:collapse;border:1px solid #1e3a8a;font-family:'Segoe UI',Arial,sans-serif;">
       <thead>
         <tr>
           <th bgcolor="#1e3a8a" align="left" style="width:45%;background-color:#1e3a8a;color:#ffffff;font-weight:800;font-size:13px;padding:7px 10px;border:1px solid #cbd5e1;text-align:left;white-space:nowrap;">📋 PARTICULARS</th>
@@ -45898,8 +46009,8 @@ if (document.readyState === 'loading') {
     const EMOJI_SERIF = ", serif";
 
     const FONT_PRESETS = {
-        'default': "'Roboto', 'Segoe UI', 'Helvetica Neue', Arial" + EMOJI_SANS,
-        'Inter': "'Inter', 'Roboto', 'Segoe UI', Arial" + EMOJI_SANS,
+        'default': "'Inter', 'Segoe UI', Arial" + EMOJI_SANS,
+        'Inter': "'Inter', 'Segoe UI', system-ui, Arial" + EMOJI_SANS,
         'Roboto': "'Roboto', 'Segoe UI', Arial" + EMOJI_SANS,
         'Poppins': "'Poppins', 'Segoe UI', Arial" + EMOJI_SANS,
         'Open Sans': "'Open Sans', 'Segoe UI', Arial" + EMOJI_SANS,
@@ -45955,6 +46066,7 @@ if (document.readyState === 'loading') {
 
     function ensureGoogleFont(key) {
         const existing = document.getElementById('sh-google-font-link');
+        if (key === 'default') key = 'Inter';
         if (!GOOGLE_FONTS.has(key)) {
             if (existing) existing.remove();
             return;
@@ -45976,7 +46088,12 @@ if (document.readyState === 'loading') {
             document.head.appendChild(st);
         }
         if (isDefault) {
-            st.textContent = '';
+            st.textContent = `
+                html, body, body *:not(code):not(pre):not(kbd):not(.mono):not(em):not(i):not([style*="italic"]):not([style*="monospace"]):not([style*="cursive"]) {
+                    font-family: ${stack} !important;
+                    font-style: normal;
+                }
+            `;
             return;
         }
         // High-specificity override for the live DOM, Preview, Email preview, and PDF render area
