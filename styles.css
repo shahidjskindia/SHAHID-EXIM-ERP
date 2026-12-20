@@ -6510,12 +6510,12 @@ button, input, select, textarea { scroll-margin: 8px; }
 /* Render navigation symbols in a restrained text-style glyph presentation where supported. */
 .tab-nav-vertical .tab-btn-vertical,
 .tab-nav-vertical .nav-category-header {
-  font-variant-emoji: emoji;
+  font-variant-emoji: normal;
   -webkit-font-smoothing: antialiased;
 }
 
 /* Prefer a restrained, text-style symbol set across the ERP UI where supported. */
-body { font-variant-emoji: emoji; }
+body { font-variant-emoji: normal; }
 
 
 /* Carrier Rate Importer: distinct USD/INR local-charge tabs */
@@ -8329,7 +8329,7 @@ button,
 .rsu-hero,
 .rsu-btn,
 .rsu-fbtn {
-  font-variant-emoji: emoji !important;
+  font-variant-emoji: normal !important;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 
@@ -9615,4 +9615,15 @@ tr.pdf-grand-total *,
     font-size: 14px !important;
     line-height: 1.25 !important;
   }
+}
+
+
+/* =====================================================================
+ * AMENDMENT 55: FIX EMOJI-PRESENTATION DIGITS (0-9, #, *)
+ * Unicode gives 0-9 Emoji=Yes; font-variant-emoji: emoji forced Chrome
+ * Android to draw ALL numbers as wide, dark NotoColorEmoji glyphs.
+ * Using normal keeps digits crisp in the active app font & honors color.
+ * ===================================================================== */
+html, body, body * {
+  font-variant-emoji: normal !important;
 }
