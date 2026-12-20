@@ -9481,3 +9481,138 @@ body *:not(code):not(pre):not(kbd):not(.mono):not(em):not(i):not([style*="italic
     width: 100% !important;
   }
 }
+
+
+/* =====================================================================
+ * AMENDMENT 54: MOBILE FONT-BOOST FIX, UNIFORM TYPE SCALE & COLORS
+ * Fixes Android Chrome text-size-adjust boosting and harmonizes mobile
+ * colors, font sizes, and table alignment inside Quotation Preview.
+ * ===================================================================== */
+html, body {
+  -webkit-text-size-adjust: 100% !important;
+  -moz-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+}
+
+/* Guarantee crisp upright numerals & high-contrast Grand Total everywhere */
+.kpi-value,
+.stat-value,
+.quote-table td,
+#previewBody td,
+.sh-dsr-pv-kpi-val {
+  font-variant-numeric: tabular-nums;
+}
+
+tr.pdf-grand-total,
+tr.pdf-grand-total td,
+tr.pdf-grand-total th,
+tr.pdf-grand-total *,
+#previewBody tr.pdf-grand-total td {
+  background-color: #05964b !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+@media (max-width: 768px) {
+  body {
+    font-size: 13px !important;
+    line-height: 1.4 !important;
+  }
+
+  /* Uniform controls on mobile (prevents uneven label/input/button sizes) */
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 13px !important;
+  }
+
+  .btn,
+  .btn-sm {
+    font-size: 12px !important;
+    line-height: 1.2 !important;
+  }
+
+  /* Uniform Quotation Preview scale & high-contrast colors on mobile */
+  #previewModal .preview-modal-header {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  #previewModal #modal-title {
+    font-size: 15px !important;
+    color: #ffffff !important;
+  }
+
+  #previewBody {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    padding: 8px !important;
+    margin: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    background: #e2e8f0 !important;
+    text-align: left !important;
+    box-sizing: border-box !important;
+  }
+
+  #previewBody > div,
+  #previewBody .quote-output,
+  #previewBody .compact-output {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 10px !important;
+    background: #ffffff !important;
+    border-radius: 10px !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    color: #0f172a !important;
+  }
+
+  #previewBody table {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    font-size: 11px !important;
+  }
+
+  #previewBody th,
+  #previewBody td {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+    padding: 5px 6px !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    box-sizing: border-box !important;
+  }
+
+  #previewBody tr.pdf-subtotal-row:not(.pdf-grand-total) td {
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    color: #0f172a !important;
+    background-color: #ecfdf5 !important;
+  }
+
+  #previewBody tr.pdf-grand-total td {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #ffffff !important;
+    background-color: #05964b !important;
+  }
+
+  /* Keep preview headings proportional on small screens */
+  #previewBody h1,
+  #previewBody h2,
+  #previewBody [style*="font-size:18px"],
+  #previewBody [style*="font-size: 18px"] {
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+  }
+}
